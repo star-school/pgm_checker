@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Scratch ブロック比較ビューア</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261130e" />
 </head>
 <body>
   <header class="app-header">
@@ -27,7 +27,7 @@
         <span>言語:</span>
         <select id="lang-select">
           <option value="ja" selected>日本語</option>
-          <option value="ja_hira">にほんご</option>
+          <option value="ja_Hira">にほんご</option>
           <option value="en">English</option>
         </select>
       </label>
@@ -40,6 +40,18 @@
       </label>
     </div>
   </header>
+
+  <section class="mode-bar" aria-label="学習モード切り替え">
+    <div class="mode-switch-group" role="tablist" aria-label="表示モード">
+      <button type="button" class="mode-btn active" id="mode-hint-btn" role="tab" aria-selected="true">💡 ヒントモード（自分で考える）</button>
+      <button type="button" class="mode-btn" id="mode-compare-btn" role="tab" aria-selected="false">⭐ おてほん比較（答え合わせ）</button>
+    </div>
+    <div class="hint-level-group" id="hint-level-group">
+      <span class="hint-level-label">ヒントの深さ:</span>
+      <button type="button" class="hint-level-btn active" id="hint-level-script-btn">第1段階: スクリプトをしぼる</button>
+      <button type="button" class="hint-level-btn" id="hint-level-block-btn">第2段階: 怪しいブロックも見る</button>
+    </div>
+  </section>
 
   <section class="upload-bar">
     <div class="drop-zone is-empty" id="student-drop-zone" data-role="student">
@@ -72,36 +84,54 @@
   </section>
 
   <section class="summary-bar" id="summary-bar">
-    <div class="score-box">
-      <div class="score-label">一致率</div>
-      <div class="score-value-row">
-        <span class="score-number" id="match-rate">--%</span>
-        <div class="progress-track">
-          <div class="progress-fill" id="match-progress" style="width: 0%"></div>
+    <div class="compare-stats-group" id="compare-stats-group" hidden>
+      <div class="score-box">
+        <div class="score-label">一致率</div>
+        <div class="score-value-row">
+          <span class="score-number" id="match-rate">--%</span>
+          <div class="progress-track">
+            <div class="progress-fill" id="match-progress" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-pills">
+        <div class="stat-pill stat-match">
+          <span class="dot"></span>
+          <span>一致</span>
+          <strong id="count-match">0</strong>
+        </div>
+        <div class="stat-pill stat-diff-param">
+          <span class="dot"></span>
+          <span>値がちがう</span>
+          <strong id="count-diff-param">0</strong>
+        </div>
+        <div class="stat-pill stat-similar">
+          <span class="dot"></span>
+          <span>似たブロック</span>
+          <strong id="count-similar">0</strong>
+        </div>
+        <div class="stat-pill stat-missing">
+          <span class="dot"></span>
+          <span>たりない</span>
+          <strong id="count-missing">0</strong>
+        </div>
+        <div class="stat-pill stat-extra">
+          <span class="dot"></span>
+          <span>余分</span>
+          <strong id="count-extra">0</strong>
         </div>
       </div>
     </div>
 
-    <div class="stat-pills">
-      <div class="stat-pill stat-match">
-        <span class="dot"></span>
-        <span>一致</span>
-        <strong id="count-match">0</strong>
+    <div class="hint-stats-group" id="hint-stats-group">
+      <div class="hint-stat-pill">
+        <span>要チェックスプライト:</span>
+        <strong id="hint-suspect-sprites">-</strong>
       </div>
-      <div class="stat-pill stat-diff-param">
-        <span class="dot"></span>
-        <span>値がちがう</span>
-        <strong id="count-diff-param">0</strong>
-      </div>
-      <div class="stat-pill stat-missing">
-        <span class="dot"></span>
-        <span>たりない</span>
-        <strong id="count-missing">0</strong>
-      </div>
-      <div class="stat-pill stat-extra">
-        <span class="dot"></span>
-        <span>余分</span>
-        <strong id="count-extra">0</strong>
+      <div class="hint-stat-pill">
+        <span>要チェックスクリプト:</span>
+        <strong id="hint-suspect-scripts">-</strong>
       </div>
     </div>
 
@@ -112,7 +142,7 @@
         <button type="button" class="zoom-value-btn" id="zoom-reset-btn" title="100%に戻す">100%</button>
         <button type="button" class="zoom-btn" id="zoom-in-btn" title="大きくする">＋</button>
       </div>
-      <label class="toggle-switch">
+      <label class="toggle-switch" id="dim-matched-wrapper" hidden>
         <input type="checkbox" id="dim-matched-toggle" checked />
         <span class="toggle-slider"></span>
         <span class="toggle-label">一致したブロックを薄くする</span>
@@ -129,14 +159,20 @@
 
     <aside class="diff-sidebar" id="diff-sidebar">
       <div class="sidebar-header">
-        <h2>見つけた違い</h2>
-        <span class="diff-total-badge" id="diff-total-badge">0件</span>
+        <h2 id="sidebar-title">見直しのヒント</h2>
+        <span class="diff-total-badge" id="diff-total-badge">-</span>
       </div>
-      <div class="legend-box">
+      <div class="legend-box" id="compare-legend" hidden>
         <div class="legend-item"><span class="legend-swatch swatch-diff"></span>値がちがう（数字や文字）</div>
+        <div class="legend-item"><span class="legend-swatch swatch-similar"></span>似たブロック（間違えやすいブロック）</div>
         <div class="legend-item"><span class="legend-swatch swatch-missing"></span>たりない（おてほんにある）</div>
         <div class="legend-item"><span class="legend-swatch swatch-extra"></span>余分（おてほんにない）</div>
       </div>
+      <div class="legend-box hint-legend-box" id="hint-legend">
+        <div><strong>自分で原因をしぼりこもう！</strong></div>
+        <div>まずはおてほんを見ずに、怪しいスプライト・スクリプトから見直してみましょう。</div>
+      </div>
+      <div class="hint-sprite-overview" id="hint-sprite-overview" hidden></div>
       <ul class="diff-list" id="diff-list"></ul>
     </aside>
   </main>
@@ -147,11 +183,11 @@
   <script src="vendor/jszip.min.js"></script>
   <script src="vendor/scratchblocks.min.js"></script>
   <script src="vendor/translations-all.js"></script>
-  <script src="src/models-data.js"></script>
-  <script src="src/model-storage.js"></script>
-  <script src="src/sb3-parser.js"></script>
-  <script src="src/diff-engine.js"></script>
-  <script src="src/block-renderer.js"></script>
-  <script src="src/main.js"></script>
+  <script src="src/models-data.js?v=20261130e"></script>
+  <script src="src/model-storage.js?v=20261130e"></script>
+  <script src="src/sb3-parser.js?v=20261130e"></script>
+  <script src="src/diff-engine.js?v=20261130e"></script>
+  <script src="src/block-renderer.js?v=20261130e"></script>
+  <script src="src/main.js?v=20261130e"></script>
 </body>
 </html>

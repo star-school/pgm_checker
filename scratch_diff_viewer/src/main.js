@@ -20,6 +20,8 @@
     customModels: [],
     comparison: null,
     mode: 'empty', // 'compare' | 'preview-model' | 'preview-student' | 'empty'
+    viewMode: 'hint', // 'hint' | 'compare'
+    hintLevel: 'script', // 'script' | 'block'
     activeSpriteIndex: 0,
     lang: 'ja',
     style: 'scratch3',
@@ -28,6 +30,11 @@
   };
 
   const els = {
+    modeHintBtn: document.getElementById('mode-hint-btn'),
+    modeCompareBtn: document.getElementById('mode-compare-btn'),
+    hintLevelGroup: document.getElementById('hint-level-group'),
+    hintLevelScriptBtn: document.getElementById('hint-level-script-btn'),
+    hintLevelBlockBtn: document.getElementById('hint-level-block-btn'),
     modelSelect: document.getElementById('model-select'),
     deleteSavedModelBtn: document.getElementById('delete-saved-model-btn'),
     langSelect: document.getElementById('lang-select'),
@@ -42,18 +49,28 @@
     modelBrowseBtn: document.getElementById('model-browse-btn'),
     saveModelBtn: document.getElementById('save-model-btn'),
     modelFileName: document.getElementById('model-file-name'),
+    compareStatsGroup: document.getElementById('compare-stats-group'),
+    hintStatsGroup: document.getElementById('hint-stats-group'),
+    hintSuspectSprites: document.getElementById('hint-suspect-sprites'),
+    hintSuspectScripts: document.getElementById('hint-suspect-scripts'),
     matchRate: document.getElementById('match-rate'),
     matchProgress: document.getElementById('match-progress'),
     countMatch: document.getElementById('count-match'),
     countDiffParam: document.getElementById('count-diff-param'),
+    countSimilar: document.getElementById('count-similar'),
     countMissing: document.getElementById('count-missing'),
     countExtra: document.getElementById('count-extra'),
     zoomOutBtn: document.getElementById('zoom-out-btn'),
     zoomResetBtn: document.getElementById('zoom-reset-btn'),
     zoomInBtn: document.getElementById('zoom-in-btn'),
+    dimMatchedWrapper: document.getElementById('dim-matched-wrapper'),
     dimMatchedToggle: document.getElementById('dim-matched-toggle'),
     spriteTabs: document.getElementById('sprite-tabs'),
     comparisonArea: document.getElementById('comparison-area'),
+    sidebarTitle: document.getElementById('sidebar-title'),
+    compareLegend: document.getElementById('compare-legend'),
+    hintLegend: document.getElementById('hint-legend'),
+    hintSpriteOverview: document.getElementById('hint-sprite-overview'),
     diffTotalBadge: document.getElementById('diff-total-badge'),
     diffList: document.getElementById('diff-list'),
     tooltip: document.getElementById('block-tooltip'),
@@ -69,6 +86,11 @@
 
     bindDropZone(els.studentDropZone, els.studentFileInput, els.studentBrowseBtn, 'student');
     bindDropZone(els.modelDropZone, els.modelFileInput, els.modelBrowseBtn, 'model');
+
+    els.modeHintBtn.addEventListener('click', () => setViewMode('hint'));
+    els.modeCompareBtn.addEventListener('click', () => setViewMode('compare'));
+    els.hintLevelScriptBtn.addEventListener('click', () => setHintLevel('script'));
+    els.hintLevelBlockBtn.addEventListener('click', () => setHintLevel('block'));
 
     els.studentClearBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -101,6 +123,7 @@
 
     els.comparisonArea.classList.toggle('dim-matched', state.dimMatched);
     updateZoomUI();
+    updateModeUI();
 
     if (ModelStorage) {
       state.customModels = await ModelStorage.list();
@@ -115,6 +138,47 @@
       updateDropZoneUI();
       updateView();
     }
+  }
+
+  function setViewMode(mode) {
+    if (state.viewMode === mode) return;
+    state.viewMode = mode;
+    updateModeUI();
+    if (state.comparison) {
+      renderSummary();
+      renderSpriteTabs();
+      renderCurrentView();
+    }
+  }
+
+  function setHintLevel(level) {
+    if (state.hintLevel === level) return;
+    state.hintLevel = level;
+    updateModeUI();
+    if (state.viewMode === 'hint' && state.comparison) {
+      renderCurrentView();
+    }
+  }
+
+  function updateModeUI() {
+    const isHint = state.viewMode === 'hint';
+    els.modeHintBtn.classList.toggle('active', isHint);
+    els.modeHintBtn.setAttribute('aria-selected', String(isHint));
+    els.modeCompareBtn.classList.toggle('active', !isHint);
+    els.modeCompareBtn.setAttribute('aria-selected', String(!isHint));
+
+    els.hintLevelGroup.hidden = !isHint;
+    els.hintLevelScriptBtn.classList.toggle('active', state.hintLevel === 'script');
+    els.hintLevelBlockBtn.classList.toggle('active', state.hintLevel === 'block');
+
+    els.compareStatsGroup.hidden = isHint;
+    els.hintStatsGroup.hidden = !isHint;
+    els.dimMatchedWrapper.hidden = isHint;
+
+    els.sidebarTitle.textContent = isHint ? '見直しのヒント' : '見つけた違い';
+    els.compareLegend.hidden = isHint;
+    els.hintLegend.hidden = !isHint;
+    els.comparisonArea.classList.toggle('hint-mode', isHint);
   }
 
   function showToast(message) {
@@ -243,7 +307,6 @@
 
   function selectModelById(id) {
     if (!id) {
-      // 「（ファイルから直接読み込み）」が選ばれた場合は右側の既存ファイルを維持、なければ空にする
       state.selectedModelId = '';
       if (!state.modelProject) {
         updateDropZoneUI();
@@ -353,17 +416,32 @@
       costumeUrl: target.costumeUrl || null,
       scripts: target.scripts.map((sc, idx) => ({
         title: sc.headText || `スクリプト ${idx + 1}`,
+        studentTitle: side === 'student' ? (sc.headText || null) : null,
+        modelHeadCategory: null,
         studentBlocks: side === 'student' ? sc.blocks : null,
         modelBlocks: side === 'model' ? sc.blocks : null,
+        stats: { match: 0, diff_param: 0, similar_block: 0, missing: 0, extra: 0 },
+        diffItems: [],
+        missingCategories: [],
+        diffParamCategories: [],
+        extraCategories: [],
+        similarAdvices: [],
+        diagnoses: [],
       })),
-      stats: { match: 0, diff_param: 0, missing: 0, extra: 0 },
+      stats: { match: 0, diff_param: 0, similar_block: 0, missing: 0, extra: 0 },
       diffItems: [],
     }));
     return {
       sprites,
-      stats: { match: 0, diff_param: 0, missing: 0, extra: 0 },
+      stats: { match: 0, diff_param: 0, similar_block: 0, missing: 0, extra: 0 },
       matchRate: null,
       diffItems: [],
+      hintSummary: {
+        suspectSprites: 0,
+        totalSprites: sprites.length,
+        suspectScripts: 0,
+        totalScripts: sprites.reduce((acc, s) => acc + s.scripts.length, 0),
+      },
     };
   }
 
@@ -381,9 +459,10 @@
       state.mode = 'empty';
       state.comparison = {
         sprites: [],
-        stats: { match: 0, diff_param: 0, missing: 0, extra: 0 },
+        stats: { match: 0, diff_param: 0, similar_block: 0, missing: 0, extra: 0 },
         matchRate: null,
         diffItems: [],
+        hintSummary: { suspectSprites: 0, totalSprites: 0, suspectScripts: 0, totalScripts: 0 },
       };
     }
 
@@ -399,29 +478,43 @@
 
   function renderSummary() {
     const isCompare = state.mode === 'compare';
-    const { stats, matchRate } = state.comparison;
+    const { stats, matchRate, hintSummary } = state.comparison;
 
     if (isCompare && matchRate !== null) {
       els.matchRate.textContent = `${matchRate}%`;
       els.matchProgress.style.width = `${matchRate}%`;
       els.countMatch.textContent = stats.match;
       els.countDiffParam.textContent = stats.diff_param;
+      els.countSimilar.textContent = stats.similar_block;
       els.countMissing.textContent = stats.missing;
       els.countExtra.textContent = stats.extra;
+
+      if (hintSummary) {
+        els.hintSuspectSprites.textContent = `${hintSummary.suspectSprites} / ${hintSummary.totalSprites}`;
+        els.hintSuspectScripts.textContent = `${hintSummary.suspectScripts} / ${hintSummary.totalScripts}`;
+      }
     } else {
       els.matchRate.textContent = '--%';
       els.matchProgress.style.width = '0%';
       els.countMatch.textContent = '-';
       els.countDiffParam.textContent = '-';
+      els.countSimilar.textContent = '-';
       els.countMissing.textContent = '-';
       els.countExtra.textContent = '-';
+      els.hintSuspectSprites.textContent = '-';
+      els.hintSuspectScripts.textContent = '-';
     }
   }
 
   function renderSpriteTabs() {
-    const sprites = state.comparison.sprites;
     els.spriteTabs.innerHTML = '';
 
+    // ヒントモードであなたのプログラムが未読込の場合は、おてほんのスプライト構成をネタバレさせない
+    if (state.viewMode === 'hint' && (state.mode === 'preview-model' || state.mode === 'empty')) {
+      return;
+    }
+
+    const sprites = state.comparison.sprites;
     sprites.forEach((sp, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -452,10 +545,15 @@
       metaCol.appendChild(nameSpan);
 
       const badge = document.createElement('span');
+      const diffCount = sp.stats.diff_param + sp.stats.similar_block + sp.stats.missing + sp.stats.extra;
       if (state.mode === 'compare') {
-        const diffCount = sp.stats.diff_param + sp.stats.missing + sp.stats.extra;
-        badge.className = `sprite-tab-badge ${diffCount > 0 ? 'has-diff' : 'all-ok'}`;
-        badge.textContent = diffCount > 0 ? `${diffCount}件の違い` : 'OK';
+        if (state.viewMode === 'hint') {
+          badge.className = `sprite-tab-badge ${diffCount > 0 ? 'has-diff' : 'all-ok'}`;
+          badge.textContent = diffCount > 0 ? '🔍 見直そう' : '✅ OK';
+        } else {
+          badge.className = `sprite-tab-badge ${diffCount > 0 ? 'has-diff' : 'all-ok'}`;
+          badge.textContent = diffCount > 0 ? `${diffCount}件の違い` : 'OK';
+        }
       } else {
         badge.className = 'sprite-tab-badge preview-only';
         badge.textContent = state.mode === 'preview-model' ? 'おてほん' : 'プレビュー';
@@ -478,12 +576,18 @@
     if (!state.comparison) return;
     els.comparisonArea.innerHTML = '';
 
+    if (state.viewMode === 'hint' && (state.mode === 'preview-model' || state.mode === 'empty')) {
+      renderHintStartScreen();
+      renderSidebar();
+      return;
+    }
+
     if (state.mode === 'empty') {
       const empty = document.createElement('div');
       empty.className = 'preview-hint-placeholder';
       empty.textContent = '比較するファイルを選択してください（ヘッダからおてほんを選ぶか、左右に .sb3 をドロップ）';
       els.comparisonArea.appendChild(empty);
-      renderDiffSidebar([]);
+      renderSidebar();
       return;
     }
 
@@ -493,33 +597,196 @@
       empty.className = 'empty-script-placeholder';
       empty.textContent = 'このスプライトにはブロックがありません。';
       els.comparisonArea.appendChild(empty);
-      renderDiffSidebar([]);
+      renderSidebar();
       return;
     }
 
+    if (state.viewMode === 'hint') {
+      renderHintModeScripts(sprite);
+    } else {
+      renderCompareModeScripts(sprite);
+    }
+
+    renderSidebar(sprite);
+  }
+
+  function renderHintStartScreen() {
+    const card = document.createElement('div');
+    card.className = 'hint-start-card';
+    card.innerHTML = `
+      <h3>💡 ヒントモード（自分で考えて直してみよう！）</h3>
+      <p>おてほんの答えを見る前に、自分の作品の「どのスプライト」「どのスクリプト」を見直せばよいかヒントを出します。</p>
+      <ol class="hint-start-steps">
+        <li>右上の「おてほんファイル」から問題を選びます（今は <strong>${escapeHtml(state.modelProject?.sourceName || '未選択')}</strong>）</li>
+        <li>左上の「あなたのプログラム (.sb3)」に自分の作品をアップロードします</li>
+        <li>ヒントをもとに Scratch で直したら、また読み込んで確かめよう！</li>
+      </ol>
+      <div class="hint-start-actions">
+        <button type="button" class="btn-primary-soft" id="start-upload-student-btn">📄 あなたのプログラムを選ぶ</button>
+        <button type="button" class="btn-outline" id="switch-to-compare-btn">⭐ おてほん比較に切り替えて見本を見る</button>
+      </div>
+    `;
+    els.comparisonArea.appendChild(card);
+
+    card.querySelector('#start-upload-student-btn')?.addEventListener('click', () => {
+      els.studentFileInput.click();
+    });
+    card.querySelector('#switch-to-compare-btn')?.addEventListener('click', () => {
+      setViewMode('compare');
+    });
+  }
+
+  function getScriptStats(sc) {
+    return sc?.stats || { match: 0, diff_param: 0, similar_block: 0, missing: 0, extra: 0 };
+  }
+
+  function buildScriptHintPoints(sc) {
+    const points = [];
+    const topDiags = Array.isArray(sc.diagnoses)
+      ? sc.diagnoses.filter((d) => !d.compareOnly).slice(0, 2)
+      : [];
+
+    if (!sc.studentBlocks && sc.modelBlocks) {
+      const eventOrSpriteDiags = topDiags.filter(
+        (d) => d.id === 'wrong_sprite' || d.id === 'wrong_event_head'
+      );
+      if (eventOrSpriteDiags.length > 0) {
+        for (const d of eventOrSpriteDiags) {
+          points.push(`<span class="hint-chip hint-chip-diag">${escapeHtml(d.categoryLabel)}</span> ${escapeHtml(d.hintText)}`);
+        }
+        return points;
+      }
+      const cat = sc.modelHeadCategory || 'イベント';
+      points.push(`まだ作っていないスクリプトがありそう（ヒント: <span class="hint-chip">${escapeHtml(cat)}</span> のきっかけブロックから始まる処理を確認してみよう）`);
+      return points;
+    }
+
+    for (const d of topDiags) {
+      points.push(`<span class="hint-chip hint-chip-diag">${escapeHtml(d.categoryLabel)}</span> ${escapeHtml(d.hintText)}`);
+    }
+
+    const st = getScriptStats(sc);
+    if (st.similar_block > 0) {
+      points.push(
+        st.similar_block > 1
+          ? `似たブロックとまちがえていないかな？（${st.similar_block}か所）`
+          : '似たブロックとまちがえていないかな？'
+      );
+    }
+    if (st.diff_param > 0) {
+      points.push(`数字やえらぶ項目（値）を見直してみよう（${st.diff_param}か所）`);
+    }
+    if (st.missing > 0) {
+      if (sc.missingCategories && sc.missingCategories.length > 0) {
+        const chips = sc.missingCategories.map((c) => `<span class="hint-chip">${escapeHtml(c)}</span>`).join('');
+        points.push(`足りないブロックがありそう（ヒント: ${chips} のブロックを探してみよう）`);
+      } else {
+        points.push(`足りないブロックがありそう（${st.missing}か所）`);
+      }
+    }
+    if (st.extra > 0) {
+      points.push(`いらないブロックや順番ちがいがあるかも？（${st.extra}か所）`);
+    }
+    return points;
+  }
+
+  function renderHintModeScripts(sprite) {
     sprite.scripts.forEach((pair, idx) => {
       const card = document.createElement('div');
       card.className = 'script-pair-card';
+      card.dataset.scriptIdx = String(idx);
+
+      const header = document.createElement('div');
+      header.className = 'script-pair-header';
+      if (state.mode === 'compare') {
+        const safeTitle = pair.studentTitle || '（まだ作られていないスクリプト）';
+        header.textContent = `スクリプト ${idx + 1}: ${safeTitle}`;
+      } else {
+        header.textContent = `スクリプト ${idx + 1}: ${pair.title}`;
+      }
+      card.appendChild(header);
+
+      if (state.mode === 'compare') {
+        const st = getScriptStats(pair);
+        const diffCount = st.diff_param + st.similar_block + st.missing + st.extra;
+        const banner = document.createElement('div');
+        if (diffCount === 0) {
+          banner.className = 'script-hint-banner status-ok';
+          banner.textContent = '✅ このスクリプトはバッチリ！';
+        } else {
+          banner.className = 'script-hint-banner status-suspect';
+          const heading = document.createElement('div');
+          heading.className = 'script-hint-heading';
+          heading.textContent = '🔍 このスクリプトを見直してみよう';
+          banner.appendChild(heading);
+
+          const ul = document.createElement('ul');
+          ul.className = 'script-hint-points';
+          for (const ptHtml of buildScriptHintPoints(pair)) {
+            const li = document.createElement('li');
+            li.innerHTML = ptHtml;
+            ul.appendChild(li);
+          }
+          banner.appendChild(ul);
+        }
+        card.appendChild(banner);
+      }
+
+      const cols = document.createElement('div');
+      cols.className = 'script-columns';
+      const hintLevel = state.mode === 'compare' ? state.hintLevel : 'script';
+      cols.appendChild(createScriptColumn('あなたのプログラム', 'student', pair.studentBlocks, {
+        hintLevel,
+        missingCategoryHint: pair.modelHeadCategory,
+      }));
+      card.appendChild(cols);
+      els.comparisonArea.appendChild(card);
+    });
+  }
+
+  function renderCompareModeScripts(sprite) {
+    sprite.scripts.forEach((pair, idx) => {
+      const card = document.createElement('div');
+      card.className = 'script-pair-card';
+      card.dataset.scriptIdx = String(idx);
 
       const header = document.createElement('div');
       header.className = 'script-pair-header';
       header.textContent = `スクリプト ${idx + 1}: ${pair.title}`;
       card.appendChild(header);
 
+      if (state.mode === 'compare' && Array.isArray(pair.diagnoses) && pair.diagnoses.length > 0) {
+        const diagBanner = document.createElement('div');
+        diagBanner.className = 'script-diagnosis-banner';
+        const heading = document.createElement('div');
+        heading.className = 'script-diagnosis-heading';
+        heading.textContent = '💡 考え方のポイント';
+        diagBanner.appendChild(heading);
+
+        const ul = document.createElement('ul');
+        ul.className = 'script-diagnosis-list';
+        for (const d of pair.diagnoses.slice(0, 2)) {
+          const li = document.createElement('li');
+          li.innerHTML = `<span class="diag-tag">${escapeHtml(d.categoryLabel)}</span>${escapeHtml(d.answerText)}`;
+          ul.appendChild(li);
+        }
+        diagBanner.appendChild(ul);
+        card.appendChild(diagBanner);
+      }
+
       const cols = document.createElement('div');
       cols.className = 'script-columns';
 
-      cols.appendChild(createScriptColumn('あなたのプログラム', 'student', pair.studentBlocks));
-      cols.appendChild(createScriptColumn('解答例（おてほん）', 'model', pair.modelBlocks));
+      cols.appendChild(createScriptColumn('あなたのプログラム', 'student', pair.studentBlocks, { hintLevel: 'answer' }));
+      cols.appendChild(createScriptColumn('解答例（おてほん）', 'model', pair.modelBlocks, { hintLevel: 'answer' }));
 
       card.appendChild(cols);
       els.comparisonArea.appendChild(card);
     });
-
-    renderDiffSidebar(sprite.diffItems);
   }
 
-  function createScriptColumn(labelText, roleClass, blocks) {
+  function createScriptColumn(labelText, roleClass, blocks, opts = {}) {
+    const { hintLevel = 'answer', missingCategoryHint = null } = opts;
     const col = document.createElement('div');
     col.className = 'script-col';
 
@@ -532,7 +799,12 @@
       const isWaiting = (roleClass === 'student' && state.mode === 'preview-model')
         || (roleClass === 'model' && state.mode === 'preview-student');
       const ph = document.createElement('div');
-      if (isWaiting) {
+
+      if (state.viewMode === 'hint' && roleClass === 'student' && state.mode === 'compare') {
+        ph.className = 'preview-hint-placeholder';
+        const cat = missingCategoryHint || 'イベント';
+        ph.textContent = `まだ作っていないスクリプトがありそう（ヒント: 「${cat}」のきっかけブロックから始まる処理を確認してみよう）`;
+      } else if (isWaiting) {
         ph.className = 'preview-hint-placeholder';
         ph.textContent = roleClass === 'student'
           ? 'あなたのプログラム (.sb3) を上で選択すると比較が始まります'
@@ -554,6 +826,7 @@
       lang: state.lang,
       style: state.style,
       scale,
+      hintLevel,
       onBlockHover: handleBlockHover,
       onBlockLeave: handleBlockLeave,
     });
@@ -562,7 +835,97 @@
     return col;
   }
 
-  function renderDiffSidebar(diffItems) {
+  function renderSidebar(sprite = null) {
+    if (state.viewMode === 'hint') {
+      renderHintSidebar(sprite);
+    } else {
+      renderCompareSidebar(sprite ? sprite.diffItems : []);
+    }
+  }
+
+  function renderHintSidebar(sprite) {
+    els.diffList.innerHTML = '';
+    els.hintSpriteOverview.innerHTML = '';
+
+    if (state.mode !== 'compare') {
+      els.hintSpriteOverview.hidden = true;
+      els.diffTotalBadge.textContent = '-';
+      const info = document.createElement('div');
+      info.className = 'preview-hint-placeholder';
+      info.textContent = state.mode === 'preview-student'
+        ? '右側に「おてほん (.sb3)」またはヘッダのおてほんを選ぶと、ヒントが表示されます。'
+        : '左側に「あなたのプログラム (.sb3)」を読み込むと、見直すべき場所のヒントが表示されます。';
+      els.diffList.appendChild(info);
+      return;
+    }
+
+    // スプライト絞り込み一覧
+    els.hintSpriteOverview.hidden = false;
+    const overviewTitle = document.createElement('div');
+    overviewTitle.className = 'hint-sprite-overview-title';
+    overviewTitle.textContent = 'スプライト別のチェック状況';
+    els.hintSpriteOverview.appendChild(overviewTitle);
+
+    state.comparison.sprites.forEach((sp, idx) => {
+      const diffCount = sp.stats.diff_param + sp.stats.similar_block + sp.stats.missing + sp.stats.extra;
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = `hint-sprite-row ${idx === state.activeSpriteIndex ? 'active' : ''}`;
+
+      const nameEl = document.createElement('span');
+      nameEl.textContent = sp.name;
+      row.appendChild(nameEl);
+
+      const tagEl = document.createElement('span');
+      tagEl.className = `hint-sprite-tag ${diffCount > 0 ? 'suspect' : 'ok'}`;
+      tagEl.textContent = diffCount > 0 ? '🔍 見直そう' : '✅ OK';
+      row.appendChild(tagEl);
+
+      row.addEventListener('click', () => {
+        state.activeSpriteIndex = idx;
+        renderSpriteTabs();
+        renderCurrentView();
+      });
+      els.hintSpriteOverview.appendChild(row);
+    });
+
+    // 選択中スプライトの怪しいスクリプトヒント一覧
+    const scripts = sprite?.scripts || [];
+    const suspectScripts = scripts
+      .map((sc, idx) => ({ sc, idx }))
+      .filter(({ sc }) => {
+        const st = getScriptStats(sc);
+        return st.diff_param + st.similar_block + st.missing + st.extra > 0;
+      });
+
+    els.diffTotalBadge.textContent = `${suspectScripts.length}か所`;
+
+    if (suspectScripts.length === 0) {
+      const ok = document.createElement('div');
+      ok.className = 'diff-empty-ok';
+      ok.textContent = '🎉 このスプライトはバッチリです！';
+      els.diffList.appendChild(ok);
+      return;
+    }
+
+    for (const { sc, idx } of suspectScripts) {
+      const li = document.createElement('li');
+      li.className = 'diff-item type-hint-suspect';
+      const safeTitle = sc.studentTitle || 'まだ作られていないスクリプト';
+      const points = buildScriptHintPoints(sc);
+      li.innerHTML = `
+        <div class="diff-item-tag">スクリプト ${idx + 1}</div>
+        <div class="diff-item-title">${escapeHtml(safeTitle)}</div>
+        <div class="diff-item-detail">${points.join('<br>')}</div>
+      `;
+      li.addEventListener('click', () => focusScriptCard(idx));
+      els.diffList.appendChild(li);
+    }
+  }
+
+  function renderCompareSidebar(diffItems) {
+    els.hintSpriteOverview.hidden = true;
+
     if (state.mode !== 'compare') {
       els.diffTotalBadge.textContent = '-';
       els.diffList.innerHTML = '';
@@ -590,6 +953,7 @@
 
     const tagMap = {
       diff_param: '値がちがう',
+      similar_block: '似たブロック',
       missing: 'たりない',
       extra: '余分',
     };
@@ -609,11 +973,23 @@
     }
   }
 
-  function handleBlockHover(event, node) {
-    if (node.pairId) highlightPair(node.pairId, true);
-    if (!node.diffDetail) return;
+  function focusScriptCard(scriptIdx) {
+    const card = els.comparisonArea.querySelector(`.script-pair-card[data-script-idx="${scriptIdx}"]`);
+    if (!card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.remove('diff-pulse');
+    void card.offsetWidth;
+    card.classList.add('diff-pulse');
+  }
 
-    els.tooltip.textContent = node.diffDetail;
+  function handleBlockHover(event, node) {
+    if (node.pairId && state.viewMode === 'compare') {
+      highlightPair(node.pairId, true);
+    }
+    const text = state.viewMode === 'hint' ? node.hintMessage : node.diffDetail;
+    if (!text) return;
+
+    els.tooltip.textContent = text;
     els.tooltip.hidden = false;
     const x = Math.min(event.clientX + 14, window.innerWidth - 300);
     const y = Math.min(event.clientY + 14, window.innerHeight - 80);
@@ -622,7 +998,9 @@
   }
 
   function handleBlockLeave(event, node) {
-    if (node.pairId) highlightPair(node.pairId, false);
+    if (node.pairId && state.viewMode === 'compare') {
+      highlightPair(node.pairId, false);
+    }
     els.tooltip.hidden = true;
   }
 

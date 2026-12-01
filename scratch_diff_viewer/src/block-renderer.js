@@ -10,6 +10,7 @@ function renderAnnotatedScript(blocks, options = {}) {
     lang = 'ja',
     style = 'scratch3',
     scale = 0.85,
+    hintLevel = 'answer',
     onBlockHover = null,
     onBlockLeave = null,
   } = options;
@@ -22,6 +23,7 @@ function renderAnnotatedScript(blocks, options = {}) {
   const doc = sb.parse(enCode, { languages: ['en'] });
   if (lang !== 'en' && sb.allLanguages[lang]) {
     doc.translate(sb.allLanguages[lang]);
+    translateDropdownsInDoc(doc, lang, sb);
   }
 
   const view = sb.newView(doc, { style, scale });
@@ -34,7 +36,7 @@ function renderAnnotatedScript(blocks, options = {}) {
     : null;
 
   if (topScriptG && view.scripts && view.scripts[0]) {
-    annotateScriptGroup(topScriptG, view.scripts[0], blocks, { onBlockHover, onBlockLeave });
+    annotateScriptGroup(topScriptG, view.scripts[0], blocks, { onBlockHover, onBlockLeave }, hintLevel);
   }
 
   // 右端のバッジやハイライト枠が切れないよう viewBox と width/height に余白を持たせる
@@ -62,7 +64,38 @@ function renderAnnotatedScript(blocks, options = {}) {
   return svg;
 }
 
-function annotateScriptGroup(scriptG, scriptView, astBlocks, handlers) {
+function translateDropdownsInDoc(doc, lang, sb) {
+  const translateDropdownValue = window.ScratchDiff?.translateDropdownValue;
+  if (!translateDropdownValue || !doc?.scripts) return;
+  for (const script of doc.scripts) {
+    translateDropdownsInScript(script, lang, sb, translateDropdownValue);
+  }
+}
+
+function translateDropdownsInScript(script, lang, sb, translateDropdownValue) {
+  for (const block of script.blocks || []) {
+    translateDropdownsInBlock(block, lang, sb, translateDropdownValue);
+  }
+}
+
+function translateDropdownsInBlock(block, lang, sb, translateDropdownValue) {
+  const blockId = block.info?.id;
+  for (const child of block.children || []) {
+    if (child.isScript) {
+      translateDropdownsInScript(child, lang, sb, translateDropdownValue);
+    } else if (child.isBlock) {
+      translateDropdownsInBlock(child, lang, sb, translateDropdownValue);
+    } else if (child.isInput && child.hasArrow) {
+      const translated = translateDropdownValue(blockId, child.value, lang);
+      if (translated !== child.value) {
+        child.value = translated;
+        child.label = new sb.Label(translated, `literal-${child.shape}`);
+      }
+    }
+  }
+}
+
+function annotateScriptGroup(scriptG, scriptView, astBlocks, handlers, hintLevel = 'answer') {
   scriptG.classList.add('diff-script-group');
   const childGroups = Array.from(scriptG.children).filter(
     (el) => el.tagName.toLowerCase() === 'g'
@@ -76,26 +109,25 @@ function annotateScriptGroup(scriptG, scriptView, astBlocks, handlers) {
     const g = childGroups[i];
 
     const status = node.diffStatus || 'match';
-    g.classList.add(`diff-block-${status}`);
-    if (node.pairId) {
-      g.dataset.pairId = node.pairId;
-    }
 
-    if (status !== 'match') {
-      decorateDiffBlock(g, bv, node);
-      g.style.cursor = 'pointer';
-
-      if (handlers.onBlockHover) {
-        g.addEventListener('mouseenter', (e) => {
-          e.stopPropagation();
-          handlers.onBlockHover(e, node);
-        });
+    if (hintLevel === 'answer') {
+      g.classList.add(`diff-block-${status}`);
+      if (node.pairId) {
+        g.dataset.pairId = node.pairId;
       }
-      if (handlers.onBlockLeave) {
-        g.addEventListener('mouseleave', (e) => {
-          e.stopPropagation();
-          handlers.onBlockLeave(e, node);
-        });
+
+      if (status !== 'match') {
+        decorateDiffBlock(g, bv, node);
+        bindBlockHover(g, node, handlers);
+      }
+    } else if (hintLevel === 'block') {
+      if (status === 'diff_param' || status === 'similar_block' || status === 'extra') {
+        g.classList.add('diff-block-hint');
+        if (node.pairId) {
+          g.dataset.pairId = node.pairId;
+        }
+        decorateHintBlock(g, bv, node);
+        bindBlockHover(g, node, handlers);
       }
     }
 
@@ -115,9 +147,25 @@ function annotateScriptGroup(scriptG, scriptView, astBlocks, handlers) {
 
       const subCount = Math.min(node.substacks.length, subScriptViews.length, subScriptGs.length);
       for (let k = 0; k < subCount; k++) {
-        annotateScriptGroup(subScriptGs[k], subScriptViews[k], node.substacks[k], handlers);
+        annotateScriptGroup(subScriptGs[k], subScriptViews[k], node.substacks[k], handlers, hintLevel);
       }
     }
+  }
+}
+
+function bindBlockHover(g, node, handlers) {
+  g.style.cursor = 'pointer';
+  if (handlers.onBlockHover) {
+    g.addEventListener('mouseenter', (e) => {
+      e.stopPropagation();
+      handlers.onBlockHover(e, node);
+    });
+  }
+  if (handlers.onBlockLeave) {
+    g.addEventListener('mouseleave', (e) => {
+      e.stopPropagation();
+      handlers.onBlockLeave(e, node);
+    });
   }
 }
 
@@ -138,13 +186,11 @@ function serializeAstToScratchblocks(blocks, indent, outLines) {
   }
 }
 
-function decorateDiffBlock(g, bv, node) {
-  const status = node.diffStatus;
+function decorateOverlay(g, bv, node, rectClass, badgeInfo) {
   const w = Math.max(bv.width || 120, 60);
-  // C型ブロックの「値が違う」は上のヘッダ部だけを囲み、中のブロックと重ならないようにする
-  const h = node.isCBlock && status === 'diff_param'
-    ? 44
-    : Math.max(bv.height || 40, 36);
+  // C型ブロックのヘッダだけ見直す場合は中身と重ならないよう上部だけを囲む
+  const isHeaderOnly = node.isCBlock && node.diffStatus === 'diff_param';
+  const h = isHeaderOnly ? 44 : Math.max(bv.height || 40, 36);
 
   const rect = document.createElementNS(SVG_NS, 'rect');
   rect.setAttribute('x', '-4');
@@ -153,15 +199,8 @@ function decorateDiffBlock(g, bv, node) {
   rect.setAttribute('height', String(h + 8));
   rect.setAttribute('rx', '8');
   rect.setAttribute('ry', '8');
-  rect.setAttribute('class', `diff-overlay-rect diff-overlay-${status}`);
+  rect.setAttribute('class', `diff-overlay-rect ${rectClass}`);
   g.appendChild(rect);
-
-  // ステータスバッジ
-  const badgeInfo = {
-    diff_param: { text: '値がちがう', fill: '#ea580c', bw: 66 },
-    missing: { text: 'たりない', fill: '#dc2626', bw: 56 },
-    extra: { text: '余分', fill: '#9333ea', bw: 40 },
-  }[status];
 
   if (badgeInfo) {
     const badgeG = document.createElementNS(SVG_NS, 'g');
@@ -188,6 +227,27 @@ function decorateDiffBlock(g, bv, node) {
 
     g.appendChild(badgeG);
   }
+}
+
+function decorateHintBlock(g, bv, node) {
+  const isSimilar = node.diffStatus === 'similar_block';
+  decorateOverlay(g, bv, node, 'diff-overlay-hint', {
+    text: isSimilar ? '？ 似たブロック' : '？ 見直そう',
+    fill: isSimilar ? '#0284c7' : '#d97706',
+    bw: isSimilar ? 82 : 68,
+  });
+}
+
+function decorateDiffBlock(g, bv, node) {
+  const status = node.diffStatus;
+  const badgeInfo = {
+    diff_param: { text: '値がちがう', fill: '#ea580c', bw: 66 },
+    similar_block: { text: '似たブロック', fill: '#0284c7', bw: 76 },
+    missing: { text: 'たりない', fill: '#dc2626', bw: 56 },
+    extra: { text: '余分', fill: '#9333ea', bw: 40 },
+  }[status];
+
+  decorateOverlay(g, bv, node, `diff-overlay-${status}`, badgeInfo);
 }
 
 window.ScratchDiff = Object.assign(window.ScratchDiff || {}, { renderAnnotatedScript });

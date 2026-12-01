@@ -126,13 +126,269 @@ function parseBlockChain(startId, blocks, visited = new Set()) {
 function formatDropdownLabel(raw) {
   const str = String(raw ?? '');
   switch (str) {
-    case '_mouse_': return 'マウスポインター';
-    case '_edge_': return '端';
-    case '_random_': return 'どこかの場所';
-    case '_myself_': return '自分自身';
-    case '_stage_': return 'ステージ';
+    case '_mouse_': return 'mouse-pointer';
+    case '_edge_': return 'edge';
+    case '_random_': return 'random position';
+    case '_myself_': return 'myself';
+    case '_stage_': return 'Stage';
     default: return str;
   }
+}
+
+const DROPDOWN_TRANSLATIONS = {
+  ja: {
+    keys: {
+      space: 'スペース',
+      'up arrow': '上向き矢印',
+      'down arrow': '下向き矢印',
+      'right arrow': '右向き矢印',
+      'left arrow': '左向き矢印',
+      any: 'どれかの',
+    },
+    rotationStyle: {
+      'left-right': '左右のみ',
+      "don't rotate": '回転しない',
+      'all around': '自由に回転',
+    },
+    target: {
+      'random position': 'どこかの場所',
+      'mouse-pointer': 'マウスポインター',
+      edge: '端',
+      myself: '自分自身',
+      stage: 'ステージ',
+    },
+    graphicEffect: {
+      color: '色',
+      fisheye: '魚眼レンズ',
+      whirl: 'うずまき',
+      pixelate: 'ピクセル化',
+      mosaic: 'モザイク',
+      brightness: '明るさ',
+      ghost: '幽霊',
+    },
+    soundEffect: {
+      pitch: 'ピッチ',
+      'pan left/right': '左右にパン',
+    },
+    frontBack: {
+      front: '最前面',
+      back: '最背面',
+    },
+    layerDir: {
+      forward: '手前に出す',
+      backward: '奥へ下げる',
+    },
+    numberName: {
+      number: '番号',
+      name: '名前',
+    },
+    backdropSpecial: {
+      'next backdrop': '次の背景',
+      'previous backdrop': '前の背景',
+      'random backdrop': 'どれかの背景',
+    },
+    stop: {
+      all: 'すべてを止める',
+      'this script': 'このスクリプトを止める',
+      'other scripts in sprite': 'スプライトの他のスクリプトを止める',
+      'other scripts in stage': 'ステージの他のスクリプトを止める',
+    },
+    greaterThan: {
+      loudness: '音量',
+      timer: 'タイマー',
+      'video motion': 'ビデオモーション',
+    },
+    dragMode: {
+      draggable: 'できる',
+      'not draggable': 'できない',
+    },
+    sensingOf: {
+      'x position': 'x座標',
+      'y position': 'y座標',
+      direction: '向き',
+      'costume #': 'コスチュームの番号',
+      'costume name': 'コスチュームの名前',
+      size: '大きさ',
+      volume: '音量',
+      'backdrop #': '背景の番号',
+      'backdrop name': '背景の名前',
+      stage: 'ステージ',
+    },
+    current: {
+      year: '年',
+      month: '月',
+      date: '日',
+      'day of week': '曜日',
+      hour: '時',
+      minute: '分',
+      second: '秒',
+    },
+    mathOp: {
+      abs: '絶対値',
+      floor: '切り下げ',
+      ceiling: '切り上げ',
+      sqrt: '平方根',
+    },
+    penParam: {
+      color: '色',
+      saturation: '鮮やかさ',
+      brightness: '明るさ',
+      transparency: '透明度',
+    },
+    listIndex: {
+      last: '最後',
+      all: 'すべて',
+      random: 'どれか',
+    },
+  },
+  ja_Hira: {
+    keys: {
+      space: 'スペース',
+      'up arrow': 'うわむきやじるし',
+      'down arrow': 'したむきやじるし',
+      'right arrow': 'みぎむきやじるし',
+      'left arrow': 'ひだりむきやじるし',
+      any: 'どれかの',
+    },
+    rotationStyle: {
+      'left-right': 'さゆうのみ',
+      "don't rotate": 'かいてんしない',
+      'all around': 'じゆうにかいてん',
+    },
+    target: {
+      'random position': 'どこかのばしょ',
+      'mouse-pointer': 'マウスポインター',
+      edge: 'はし',
+      myself: 'じぶんじしん',
+      stage: 'ステージ',
+    },
+    graphicEffect: {
+      color: 'いろ',
+      fisheye: 'ぎょがんレンズ',
+      whirl: 'うずまき',
+      pixelate: 'ピクセルか',
+      mosaic: 'モザイク',
+      brightness: 'あかるさ',
+      ghost: 'ゆうれい',
+    },
+    soundEffect: {
+      pitch: 'ピッチ',
+      'pan left/right': 'さゆうにパン',
+    },
+    frontBack: {
+      front: 'さいぜんめん',
+      back: 'さいはいめん',
+    },
+    layerDir: {
+      forward: 'てまえにだす',
+      backward: 'おくへさげる',
+    },
+    numberName: {
+      number: 'ばんごう',
+      name: 'なまえ',
+    },
+    backdropSpecial: {
+      'next backdrop': 'つぎのはいけい',
+      'previous backdrop': 'まえのはいけい',
+      'random backdrop': 'どれかのはいけい',
+    },
+    stop: {
+      all: 'すべてをとめる',
+      'this script': 'このスクリプトをとめる',
+      'other scripts in sprite': 'スプライトのほかのスクリプトをとめる',
+      'other scripts in stage': 'ステージのほかのスクリプトをとめる',
+    },
+    greaterThan: {
+      loudness: 'おんりょう',
+      timer: 'タイマー',
+      'video motion': 'ビデオモーション',
+    },
+    dragMode: {
+      draggable: 'できる',
+      'not draggable': 'できない',
+    },
+    sensingOf: {
+      'x position': 'xざひょう',
+      'y position': 'yざひょう',
+      direction: 'むき',
+      'costume #': 'コスチュームのばんごう',
+      'costume name': 'コスチュームのなまえ',
+      size: 'おおきさ',
+      volume: 'おんりょう',
+      'backdrop #': 'はいけいのばんごう',
+      'backdrop name': 'はいけいのなまえ',
+      stage: 'ステージ',
+    },
+    current: {
+      year: 'ねん',
+      month: 'つき',
+      date: 'にち',
+      'day of week': 'ようび',
+      hour: 'じ',
+      minute: 'ふん',
+      second: 'びょう',
+    },
+    mathOp: {
+      abs: 'ぜったいち',
+      floor: 'きりさげ',
+      ceiling: 'きりあげ',
+      sqrt: 'へいほうこん',
+    },
+    penParam: {
+      color: 'いろ',
+      saturation: 'あざやかさ',
+      brightness: 'あかるさ',
+      transparency: 'とうめいど',
+    },
+    listIndex: {
+      last: 'さいご',
+      all: 'すべて',
+      random: 'どれか',
+    },
+  },
+};
+
+const BLOCK_ID_TO_DROPDOWN_GROUP = {
+  EVENT_WHENKEYPRESSED: 'keys',
+  SENSING_KEYPRESSED: 'keys',
+  MOTION_SETROTATIONSTYLE: 'rotationStyle',
+  MOTION_GOTO: 'target',
+  MOTION_GLIDETO: 'target',
+  MOTION_POINTTOWARDS: 'target',
+  SENSING_TOUCHINGOBJECT: 'target',
+  SENSING_DISTANCETO: 'target',
+  CONTROL_CREATECLONEOF: 'target',
+  LOOKS_CHANGEEFFECTBY: 'graphicEffect',
+  LOOKS_SETEFFECTTO: 'graphicEffect',
+  SOUND_CHANGEEFFECTBY: 'soundEffect',
+  SOUND_SETEFFECTO: 'soundEffect',
+  LOOKS_GOTOFRONTBACK: 'frontBack',
+  LOOKS_GOFORWARDBACKWARDLAYERS: 'layerDir',
+  LOOKS_COSTUMENUMBERNAME: 'numberName',
+  LOOKS_BACKDROPNUMBERNAME: 'numberName',
+  LOOKS_SWITCHBACKDROPTO: 'backdropSpecial',
+  LOOKS_SWITCHBACKDROPTOANDWAIT: 'backdropSpecial',
+  CONTROL_STOP: 'stop',
+  EVENT_WHENGREATERTHAN: 'greaterThan',
+  SENSING_SETDRAGMODE: 'dragMode',
+  SENSING_OF: 'sensingOf',
+  SENSING_CURRENT: 'current',
+  OPERATORS_MATHOP: 'mathOp',
+  'pen.setColorParam': 'penParam',
+  'pen.changeColorParam': 'penParam',
+  DATA_DELETEOFLIST: 'listIndex',
+  DATA_ITEMOFLIST: 'listIndex',
+};
+
+function translateDropdownValue(blockId, value, lang = 'ja') {
+  const str = String(value ?? '');
+  if (!str || lang === 'en') return str;
+  const langDict = DROPDOWN_TRANSLATIONS[lang];
+  if (!langDict) return str;
+  const groupName = BLOCK_ID_TO_DROPDOWN_GROUP[blockId];
+  if (!groupName || !langDict[groupName]) return str;
+  const key = str.trim().toLowerCase();
+  return langDict[groupName][key] || str;
 }
 
 function resolveInputSlot(inputs, name, mode, blocks, visited) {
@@ -147,7 +403,13 @@ function resolveInputSlot(inputs, name, mode, blocks, visited) {
   const val = inp[1];
   if (typeof val === 'string' && blocks[val] && !blocks[val].shadow) {
     const rep = parseReporter(val, blocks, visited);
-    return { text: rep.text, raw: rep.raw, isBlock: true };
+    return {
+      text: rep.text,
+      raw: rep.raw,
+      isBlock: true,
+      assocOp: rep.assocOp || null,
+      assocTerms: rep.assocTerms || null,
+    };
   }
 
   if (Array.isArray(val)) {
@@ -205,7 +467,12 @@ function parseSingleBlock(id, block, blocks, visited) {
     return fallback;
   };
 
-  const getInput = (name, mode = 'number') => resolveInputSlot(inputs, name, mode, blocks, visited);
+  let hasDynamicInput = false;
+  const getInput = (name, mode = 'number') => {
+    const res = resolveInputSlot(inputs, name, mode, blocks, visited);
+    if (res.isBlock) hasDynamicInput = true;
+    return res;
+  };
 
   const substack1Id = Array.isArray(inputs.SUBSTACK) ? inputs.SUBSTACK[1] : null;
   const substack2Id = Array.isArray(inputs.SUBSTACK2) ? inputs.SUBSTACK2[1] : null;
@@ -231,6 +498,7 @@ function parseSingleBlock(id, block, blocks, visited) {
     headerLine: info.headerLine,
     isCBlock: substacks.length > 0,
     isIfElse: opcode === 'control_if_else',
+    hasDynamicInput,
     params: info.params,
     substacks,
     summaryJa: info.summaryJa,
@@ -256,17 +524,46 @@ function parseReporter(id, blocks, visited) {
   const getIn = (name, mode = 'number') => resolveInputSlot(inputs, name, mode, blocks, nextVisited);
 
   switch (opcode) {
-    // 演算
-    case 'operator_add': return wrapRep(`(${getIn('NUM1').text} + ${getIn('NUM2').text})`, `${getIn('NUM1').raw}+${getIn('NUM2').raw}`);
+    // 演算（可換・結合的な演算子は順序・グルーピングを正規化して raw を生成）
+    case 'operator_add': {
+      const a = getIn('NUM1');
+      const b = getIn('NUM2');
+      return buildAssociativeRep('operator_add', 'add', `(${a.text} + ${b.text})`, a, b);
+    }
     case 'operator_subtract': return wrapRep(`(${getIn('NUM1').text} - ${getIn('NUM2').text})`, `${getIn('NUM1').raw}-${getIn('NUM2').raw}`);
-    case 'operator_multiply': return wrapRep(`(${getIn('NUM1').text} * ${getIn('NUM2').text})`, `${getIn('NUM1').raw}*${getIn('NUM2').raw}`);
+    case 'operator_multiply': {
+      const a = getIn('NUM1');
+      const b = getIn('NUM2');
+      return buildAssociativeRep('operator_multiply', 'mul', `(${a.text} * ${b.text})`, a, b);
+    }
     case 'operator_divide': return wrapRep(`(${getIn('NUM1').text} / ${getIn('NUM2').text})`, `${getIn('NUM1').raw}/${getIn('NUM2').raw}`);
     case 'operator_random': return wrapRep(`(pick random ${getIn('FROM').text} to ${getIn('TO').text})`, `random(${getIn('FROM').raw},${getIn('TO').raw})`);
-    case 'operator_gt': return wrapRep(`<${getIn('OPERAND1', 'string').text} > ${getIn('OPERAND2', 'string').text}>`, `${getIn('OPERAND1', 'string').raw}>${getIn('OPERAND2', 'string').raw}`);
-    case 'operator_lt': return wrapRep(`<${getIn('OPERAND1', 'string').text} < ${getIn('OPERAND2', 'string').text}>`, `${getIn('OPERAND1', 'string').raw}<${getIn('OPERAND2', 'string').raw}`);
-    case 'operator_equals': return wrapRep(`<${getIn('OPERAND1', 'string').text} = ${getIn('OPERAND2', 'string').text}>`, `${getIn('OPERAND1', 'string').raw}=${getIn('OPERAND2', 'string').raw}`);
-    case 'operator_and': return wrapRep(`<${getIn('OPERAND1', 'boolean').text} and ${getIn('OPERAND2', 'boolean').text}>`, `(${getIn('OPERAND1', 'boolean').raw}&&${getIn('OPERAND2', 'boolean').raw})`);
-    case 'operator_or': return wrapRep(`<${getIn('OPERAND1', 'boolean').text} or ${getIn('OPERAND2', 'boolean').text}>`, `(${getIn('OPERAND1', 'boolean').raw}||${getIn('OPERAND2', 'boolean').raw})`);
+    case 'operator_gt': {
+      const a = getIn('OPERAND1', 'string');
+      const b = getIn('OPERAND2', 'string');
+      return wrapRep(`<${a.text} > ${b.text}>`, `lt(${b.raw},${a.raw})`);
+    }
+    case 'operator_lt': {
+      const a = getIn('OPERAND1', 'string');
+      const b = getIn('OPERAND2', 'string');
+      return wrapRep(`<${a.text} < ${b.text}>`, `lt(${a.raw},${b.raw})`);
+    }
+    case 'operator_equals': {
+      const a = getIn('OPERAND1', 'string');
+      const b = getIn('OPERAND2', 'string');
+      const sorted = [String(a.raw), String(b.raw)].sort();
+      return wrapRep(`<${a.text} = ${b.text}>`, `eq(${sorted[0]},${sorted[1]})`);
+    }
+    case 'operator_and': {
+      const a = getIn('OPERAND1', 'boolean');
+      const b = getIn('OPERAND2', 'boolean');
+      return buildAssociativeRep('operator_and', 'and', `<${a.text} and ${b.text}>`, a, b);
+    }
+    case 'operator_or': {
+      const a = getIn('OPERAND1', 'boolean');
+      const b = getIn('OPERAND2', 'boolean');
+      return buildAssociativeRep('operator_or', 'or', `<${a.text} or ${b.text}>`, a, b);
+    }
     case 'operator_not': return wrapRep(`<not ${getIn('OPERAND', 'boolean').text}>`, `!(${getIn('OPERAND', 'boolean').raw})`);
     case 'operator_join': return wrapRep(`(join ${getIn('STRING1', 'string').text} ${getIn('STRING2', 'string').text})`, `join(${getIn('STRING1', 'string').raw},${getIn('STRING2', 'string').raw})`);
     case 'operator_letter_of': return wrapRep(`(letter ${getIn('LETTER').text} of ${getIn('STRING', 'string').text})`, `letter(${getIn('LETTER').raw},${getIn('STRING', 'string').raw})`);
@@ -377,8 +674,22 @@ function parseReporter(id, blocks, visited) {
   }
 }
 
-function wrapRep(text, raw) {
-  return { text, raw };
+function wrapRep(text, raw, extra = null) {
+  return extra ? { text, raw, ...extra } : { text, raw };
+}
+
+function buildAssociativeRep(opcode, fnPrefix, text, left, right) {
+  const leftTerms = left.assocOp === opcode && Array.isArray(left.assocTerms)
+    ? left.assocTerms
+    : [String(left.raw)];
+  const rightTerms = right.assocOp === opcode && Array.isArray(right.assocTerms)
+    ? right.assocTerms
+    : [String(right.raw)];
+  const terms = [...leftTerms, ...rightTerms].sort();
+  return wrapRep(text, `${fnPrefix}(${terms.join(',')})`, {
+    assocOp: opcode,
+    assocTerms: terms,
+  });
 }
 
 function formatSoundEffectName(raw) {
@@ -395,7 +706,8 @@ function formatStatementBlock(opcode, { getField, getInput, block, blocks }) {
       return { headerLine: 'when green flag clicked', params: [], summaryJa: '緑の旗が押されたとき' };
     case 'event_whenkeypressed': {
       const key = getField('KEY_OPTION', 'space');
-      return { headerLine: `when [${escapeSb(key)} v] key pressed`, params: [key], summaryJa: `「${key}」キーが押されたとき` };
+      const keyJa = translateDropdownValue('EVENT_WHENKEYPRESSED', key, 'ja');
+      return { headerLine: `when [${escapeSb(key)} v] key pressed`, params: [key], summaryJa: `「${keyJa}」キーが押されたとき` };
     }
     case 'event_whenthisspriteclicked':
       return { headerLine: 'when this sprite clicked', params: [], summaryJa: 'このスプライトが押されたとき' };
@@ -407,8 +719,9 @@ function formatStatementBlock(opcode, { getField, getInput, block, blocks }) {
     }
     case 'event_whengreaterthan': {
       const menu = getField('WHENGREATERTHANMENU', 'LOUDNESS').toLowerCase();
+      const menuJa = translateDropdownValue('EVENT_WHENGREATERTHAN', menu, 'ja');
       const val = getInput('VALUE');
-      return { headerLine: `when [${escapeSb(menu)} v] > ${val.text}`, params: [menu, val.raw], summaryJa: `「${menu}」が ${val.raw} より大きいとき` };
+      return { headerLine: `when [${escapeSb(menu)} v] > ${val.text}`, params: [menu, val.raw], summaryJa: `「${menuJa}」が ${val.raw} より大きいとき` };
     }
     case 'event_whenbroadcastreceived': {
       const msg = getField('BROADCAST_OPTION', 'message1');
@@ -438,7 +751,8 @@ function formatStatementBlock(opcode, { getField, getInput, block, blocks }) {
     }
     case 'motion_goto': {
       const to = getInput('TO', 'dropdown');
-      return { headerLine: `go to ${to.text}`, params: [to.raw], summaryJa: `${to.raw} へ行く` };
+      const toJa = translateDropdownValue('MOTION_GOTO', to.raw, 'ja');
+      return { headerLine: `go to ${to.text}`, params: [to.raw], summaryJa: `${toJa} へ行く` };
     }
     case 'motion_gotoxy': {
       const x = getInput('X');
@@ -448,7 +762,8 @@ function formatStatementBlock(opcode, { getField, getInput, block, blocks }) {
     case 'motion_glideto': {
       const sec = getInput('SECS');
       const to = getInput('TO', 'dropdown');
-      return { headerLine: `glide ${sec.text} secs to ${to.text}`, params: [sec.raw, to.raw], summaryJa: `${sec.raw} 秒で ${to.raw} へ動く` };
+      const toJa = translateDropdownValue('MOTION_GLIDETO', to.raw, 'ja');
+      return { headerLine: `glide ${sec.text} secs to ${to.text}`, params: [sec.raw, to.raw], summaryJa: `${sec.raw} 秒で ${toJa} へ動く` };
     }
     case 'motion_glidesecstoxy': {
       const sec = getInput('SECS');
@@ -462,7 +777,8 @@ function formatStatementBlock(opcode, { getField, getInput, block, blocks }) {
     }
     case 'motion_pointtowards': {
       const to = getInput('TOWARDS', 'dropdown');
-      return { headerLine: `point towards ${to.text}`, params: [to.raw], summaryJa: `${to.raw} へ向ける` };
+      const toJa = translateDropdownValue('MOTION_POINTTOWARDS', to.raw, 'ja');
+      return { headerLine: `point towards ${to.text}`, params: [to.raw], summaryJa: `${toJa} へ向ける` };
     }
     case 'motion_changexby': {
       const dx = getInput('DX');
@@ -484,7 +800,8 @@ function formatStatementBlock(opcode, { getField, getInput, block, blocks }) {
       return { headerLine: 'if on edge, bounce', params: [], summaryJa: 'もし端に着いたら、跳ね返る' };
     case 'motion_setrotationstyle': {
       const style = getField('STYLE', 'all around');
-      return { headerLine: `set rotation style [${escapeSb(style)} v]`, params: [style], summaryJa: `回転方法を「${style}」にする` };
+      const styleJa = translateDropdownValue('MOTION_SETROTATIONSTYLE', style, 'ja');
+      return { headerLine: `set rotation style [${escapeSb(style)} v]`, params: [style], summaryJa: `回転方法を「${styleJa}」にする` };
     }
 
     // 見た目
@@ -514,11 +831,13 @@ function formatStatementBlock(opcode, { getField, getInput, block, blocks }) {
       return { headerLine: 'next costume', params: [], summaryJa: '次のコスチュームにする' };
     case 'looks_switchbackdropto': {
       const b = getInput('BACKDROP', 'dropdown');
-      return { headerLine: `switch backdrop to ${b.text}`, params: [b.raw], summaryJa: `背景を「${b.raw}」にする` };
+      const bJa = translateDropdownValue('LOOKS_SWITCHBACKDROPTO', b.raw, 'ja');
+      return { headerLine: `switch backdrop to ${b.text}`, params: [b.raw], summaryJa: `背景を「${bJa}」にする` };
     }
     case 'looks_switchbackdroptoandwait': {
       const b = getInput('BACKDROP', 'dropdown');
-      return { headerLine: `switch backdrop to ${b.text} and wait`, params: [b.raw], summaryJa: `背景を「${b.raw}」にして待つ` };
+      const bJa = translateDropdownValue('LOOKS_SWITCHBACKDROPTOANDWAIT', b.raw, 'ja');
+      return { headerLine: `switch backdrop to ${b.text} and wait`, params: [b.raw], summaryJa: `背景を「${bJa}」にして待つ` };
     }
     case 'looks_nextbackdrop':
       return { headerLine: 'next backdrop', params: [], summaryJa: '次の背景にする' };
@@ -532,13 +851,15 @@ function formatStatementBlock(opcode, { getField, getInput, block, blocks }) {
     }
     case 'looks_changeeffectby': {
       const eff = getField('EFFECT', 'COLOR').toLowerCase();
+      const effJa = translateDropdownValue('LOOKS_CHANGEEFFECTBY', eff, 'ja');
       const val = getInput('CHANGE');
-      return { headerLine: `change [${escapeSb(eff)} v] effect by ${val.text}`, params: [eff, val.raw], summaryJa: `「${eff}」の効果を ${val.raw} ずつ変える` };
+      return { headerLine: `change [${escapeSb(eff)} v] effect by ${val.text}`, params: [eff, val.raw], summaryJa: `「${effJa}」の効果を ${val.raw} ずつ変える` };
     }
     case 'looks_seteffectto': {
       const eff = getField('EFFECT', 'COLOR').toLowerCase();
+      const effJa = translateDropdownValue('LOOKS_SETEFFECTTO', eff, 'ja');
       const val = getInput('VALUE');
-      return { headerLine: `set [${escapeSb(eff)} v] effect to ${val.text}`, params: [eff, val.raw], summaryJa: `「${eff}」の効果を ${val.raw} にする` };
+      return { headerLine: `set [${escapeSb(eff)} v] effect to ${val.text}`, params: [eff, val.raw], summaryJa: `「${effJa}」の効果を ${val.raw} にする` };
     }
     case 'looks_cleargraphiceffects':
       return { headerLine: 'clear graphic effects', params: [], summaryJa: '画像効果をなくす' };
@@ -569,13 +890,15 @@ function formatStatementBlock(opcode, { getField, getInput, block, blocks }) {
       return { headerLine: 'stop all sounds', params: [], summaryJa: 'すべての音を止める' };
     case 'sound_changeeffectby': {
       const eff = formatSoundEffectName(getField('EFFECT', 'PITCH'));
+      const effJa = translateDropdownValue('SOUND_CHANGEEFFECTBY', eff, 'ja');
       const val = getInput('VALUE');
-      return { headerLine: `change [${escapeSb(eff)} v] effect by ${val.text}`, params: [eff, val.raw], summaryJa: `音の効果「${eff}」を ${val.raw} ずつ変える` };
+      return { headerLine: `change [${escapeSb(eff)} v] effect by ${val.text}`, params: [eff, val.raw], summaryJa: `音の効果「${effJa}」を ${val.raw} ずつ変える` };
     }
     case 'sound_seteffectto': {
       const eff = formatSoundEffectName(getField('EFFECT', 'PITCH'));
+      const effJa = translateDropdownValue('SOUND_SETEFFECTO', eff, 'ja');
       const val = getInput('VALUE');
-      return { headerLine: `set [${escapeSb(eff)} v] effect to ${val.text}`, params: [eff, val.raw], summaryJa: `音の効果「${eff}」を ${val.raw} にする` };
+      return { headerLine: `set [${escapeSb(eff)} v] effect to ${val.text}`, params: [eff, val.raw], summaryJa: `音の効果「${effJa}」を ${val.raw} にする` };
     }
     case 'sound_cleareffects':
       return { headerLine: 'clear sound effects', params: [], summaryJa: '音の効果をなくす' };
@@ -617,13 +940,15 @@ function formatStatementBlock(opcode, { getField, getInput, block, blocks }) {
     }
     case 'control_stop': {
       const opt = getField('STOP_OPTION', 'all');
-      return { headerLine: `stop [${escapeSb(opt)} v]`, params: [opt], summaryJa: `止める (${opt})` };
+      const optJa = translateDropdownValue('CONTROL_STOP', opt, 'ja');
+      return { headerLine: `stop [${escapeSb(opt)} v]`, params: [opt], summaryJa: optJa };
     }
     case 'control_start_as_clone':
       return { headerLine: 'when I start as a clone', params: [], summaryJa: 'クローンされたとき' };
     case 'control_create_clone_of': {
       const c = getInput('CLONE_OPTION', 'dropdown');
-      return { headerLine: `create clone of ${c.text}`, params: [c.raw], summaryJa: `${c.raw} のクローンを作る` };
+      const cJa = translateDropdownValue('CONTROL_CREATECLONEOF', c.raw, 'ja');
+      return { headerLine: `create clone of ${c.text}`, params: [c.raw], summaryJa: `${cJa} のクローンを作る` };
     }
     case 'control_delete_this_clone':
       return { headerLine: 'delete this clone', params: [], summaryJa: 'このクローンを削除する' };
@@ -635,7 +960,8 @@ function formatStatementBlock(opcode, { getField, getInput, block, blocks }) {
     }
     case 'sensing_setdragmode': {
       const mode = getField('DRAG_MODE', 'draggable');
-      return { headerLine: `set drag mode [${escapeSb(mode)} v]`, params: [mode], summaryJa: `ドラッグモードを「${mode}」にする` };
+      const modeJa = translateDropdownValue('SENSING_SETDRAGMODE', mode, 'ja');
+      return { headerLine: `set drag mode [${escapeSb(mode)} v]`, params: [mode], summaryJa: `ドラッグ ${modeJa} ようにする` };
     }
     case 'sensing_resettimer':
       return { headerLine: 'reset timer', params: [], summaryJa: 'タイマーをリセット' };
@@ -753,13 +1079,15 @@ function formatStatementBlock(opcode, { getField, getInput, block, blocks }) {
     }
     case 'pen_changePenColorParamBy': {
       const p = getInput('COLOR_PARAM', 'dropdown');
+      const pJa = translateDropdownValue('pen.changeColorParam', p.raw, 'ja');
       const v = getInput('VALUE');
-      return { headerLine: `change pen ${p.text} by ${v.text}`, params: [p.raw, v.raw], summaryJa: `ペンの「${p.raw}」を ${v.raw} ずつ変える` };
+      return { headerLine: `change pen ${p.text} by ${v.text}`, params: [p.raw, v.raw], summaryJa: `ペンの「${pJa}」を ${v.raw} ずつ変える` };
     }
     case 'pen_setPenColorParamTo': {
       const p = getInput('COLOR_PARAM', 'dropdown');
+      const pJa = translateDropdownValue('pen.setColorParam', p.raw, 'ja');
       const v = getInput('VALUE');
-      return { headerLine: `set pen ${p.text} to ${v.text}`, params: [p.raw, v.raw], summaryJa: `ペンの「${p.raw}」を ${v.raw} にする` };
+      return { headerLine: `set pen ${p.text} to ${v.text}`, params: [p.raw, v.raw], summaryJa: `ペンの「${pJa}」を ${v.raw} にする` };
     }
     case 'pen_changePenSizeBy': {
       const s = getInput('SIZE');
@@ -837,5 +1165,5 @@ function escapeSb(str) {
   return String(str).replace(/[\[\]()<>]/g, (ch) => `\\${ch}`);
 }
 
-window.ScratchDiff = Object.assign(window.ScratchDiff || {}, { parseSb3File, parseProjectJson });
+window.ScratchDiff = Object.assign(window.ScratchDiff || {}, { parseSb3File, parseProjectJson, translateDropdownValue });
 })();
